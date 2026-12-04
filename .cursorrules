@@ -1,0 +1,25 @@
+# TETRAX — Cursor Engineering Rules
+
+## Non-Negotiable Architecture
+1. PURE ENGINE ISOLATION (`packages/engine`):
+   - NEVER import React, DOM APIs, `window`, `document`, `requestAnimationFrame`, or Node-specific modules inside `packages/engine`.
+   - All randomness MUST use the internal seeded Mulberry32 PRNG. `Math.random()` is strictly banned in the engine.
+   - Simulation runs on a deterministic fixed timestep (60Hz / 16.6667ms per tick).
+
+2. ZERO-LAG RENDERING (`apps/web`):
+   - NEVER store active piece coordinates, falling timers, particles, or 60fps animation state in React `useState`.
+   - Drive the board, ghost piece, particles, and board-nudge physics via an imperative HTML5 Canvas 2D renderer inside `requestAnimationFrame`.
+   - Use Zustand ONLY for low-frequency HUD telemetry (score, lines, level, PPS, hold/next pieces, action callouts) and user settings.
+
+3. STRICT TYPE SAFETY & VALIDATION:
+   - TypeScript `strict: true` across all packages. Zero `any` types.
+   - Validate all API and Socket.io payloads using `zod`.
+
+4. VISUAL & UI SYSTEM:
+   - Obsidian & Slate Grey theme: Backdrop `#090B0E`, Well `#101318`, Grid `#1B2028`, Panels `#141820`, Borders `#262C36`.
+   - Typography: `Space Grotesk` / `Inter` for UI; `JetBrains Mono` with `tabular-nums` for timers, score, and PPS.
+   - Zero popups, zero ads, instant `R` key restart (less than 50ms reset) in all single-player modes.
+
+5. VERIFICATION DISCIPLINE:
+   - Every engine mechanic (7-bag, SRS kicks, T-Spin detection, lock delay, garbage cancellation) MUST have passing Vitest unit tests before moving to UI work.
+   - Run `pnpm typecheck` and `pnpm test` at the end of every phase.

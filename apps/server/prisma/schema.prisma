@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String             @id @default(cuid())
+  username     String             @unique
+  elo          Int                @default(1200)
+  wins         Int                @default(0)
+  losses       Int                @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  settings     UserSettings?
+  runs         Run[]
+  matchesAsA   MultiplayerMatch[] @relation("PlayerAMatches")
+  matchesAsB   MultiplayerMatch[] @relation("PlayerBMatches")
+
+  @@map("users")
+}
+
+model UserSettings {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dasMs          Int      @default(133)
+  arrMs          Int      @default(10)
+  sdf            Int      @default(20)
+  sonicDrop      Boolean  @default(false)
+  allow180       Boolean  @default(true)
+  colorblindMode Boolean  @default(false)
+  boardNudge     Boolean  @default(true)
+  particles      Boolean  @default(true)
+  keybindsJson   Json
+  updatedAt      DateTime @updatedAt
+
+  @@map("user_settings")
+}
+
+model Run {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode        String
+  score       Int
+  lines       Int
+  level       Int
+  durationMs  Int
+  pps         Float
+  seed        Int
+  stateHash   String
+  verified    Boolean  @default(false)
+  replayJson  Json
+  createdAt   DateTime @default(now())
+
+  @@index([mode, score])
+  @@index([mode, durationMs])
+  @@map("runs")
+}
+
+model MultiplayerMatch {
+  id            String   @id @default(cuid())
+  roomCode      String?
+  seed          Int
+  playerAId     String
+  playerBId     String
+  playerA       User     @relation("PlayerAMatches", fields: [playerAId], references: [id], onDelete: Cascade)
+  playerB       User     @relation("PlayerBMatches", fields: [playerBId], references: [id], onDelete: Cascade)
+  winnerId      String?
+  reason        String
+  playerAEloOld Int
+  playerAEloNew Int
+  playerBEloOld Int
+  playerBEloNew Int
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("multiplayer_matches")
+}
